@@ -4,7 +4,7 @@
 "use strict";
 const fs = require("fs");
 const path = require("path");
-const brain = require("../brain");
+const brain = require("../brain_v10"); // the exact port of brain.py
 
 const JS = path.join(__dirname, "..");
 const states = JSON.parse(fs.readFileSync(path.join(JS, "..", "pypy_test", "data", "positions.json"), "utf8"));

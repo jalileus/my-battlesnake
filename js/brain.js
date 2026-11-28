@@ -1,14 +1,17 @@
 "use strict";
 /*
- * Duel brain in JavaScript: a move-for-move port of brain.py (v9 + territory 3).
+ * Duel brain in JavaScript (v11-js): brain_v10.js + the survivable-space fix below.
  *
  * Iterative-deepening minimax with alpha-beta pruning. Each ply: I pick a move, the
  * opponent picks the reply that is worst for me, then both moves are applied together
  * with the standard Battlesnake rules. Positions are scored by time-aware territory
  * (body squares open up when the tail has passed them), food, length and health.
  *
- * Same moves as brain.py at a fixed depth (checked on 11,300 saved positions, see
- * tools/verify.js); it is only much faster, so it searches deeper in the same time.
+ * brain_v10.js is a move-for-move port of brain.py (checked on 11,300 saved positions,
+ * see tools/verify.js). v11 adds one fix to the territory count: a snake cannot wait
+ * in place, so a body square that opens on turn d only counts for a side that has
+ * at least d - 1 free squares to live on until then (pockets closed by your own
+ * body no longer look roomy).
  *
  * Board: square = y * width + x. Masks (sets of squares) are Int32Arrays with one
  * number per row, one bit per column, so the flood fill grows a whole row at once.
@@ -164,6 +167,7 @@ function evaluate(me, opp, food, bd) {
   // Two flood fills at once, one layer (= one turn) per loop. A square is mine if I
   // reach it while the opponent has not reached it yet, and the other way round.
   let mine = 0, theirs = 0;
+  let myCount = 0, oppCount = 0; // free squares each side has reached so far (not the head)
   let foodMine = -1, foodAny = -1; // distance to nearest food I reach first / any food
   const nMe = myBody.length, nOpp = oppBody.length;
   const last = Math.max(nMe, nOpp); // by then both bodies have fully pulled back
@@ -174,14 +178,14 @@ function evaluate(me, opp, food, bd) {
     for (let r = 0; r < h; r++) {
       const mf = myFront[r], of = oppFront[r];
       if (mf) {
-        mine += popcount(mf & oppLeft[r]);
+        mine += popcount(mf & ~oppSeen[r]);
         const fm = mf & food[r];
         if (fm) {
           foodHere = true;
-          if (fm & oppLeft[r]) foodFirst = true;
+          if (fm & ~oppSeen[r]) foodFirst = true;
         }
       }
-      if (of) theirs += popcount(of & myLeft[r]);
+      if (of) theirs += popcount(of & ~mySeen[r]);
     }
     if (foodHere) {
       if (foodAny < 0) foodAny = dist;
@@ -192,13 +196,15 @@ function evaluate(me, opp, food, bd) {
     // turn `dist` segment n - dist opens up (turn 1, the tail, is already free unless
     // it just grew; a grown tail sits on segment n - 2 too).
     if (dist >= 2) {
-      if (nMe - dist >= 1) {
-        const sq = myBody[nMe - dist], r = bd.yOf[sq], b = 1 << bd.xOf[sq];
-        free[r] |= b; myLeft[r] |= b; oppLeft[r] |= b;
-      }
-      if (nOpp - dist >= 1) {
-        const sq = oppBody[nOpp - dist], r = bd.yOf[sq], b = 1 << bd.xOf[sq];
-        free[r] |= b; myLeft[r] |= b; oppLeft[r] |= b;
+      // FIX: a snake cannot wait in place. A square that opens on turn `dist` only
+      // counts for a side that has at least dist - 1 free squares to live on until then.
+      for (let k = 0; k < 2; k++) {
+        const body = k === 0 ? myBody : oppBody, n = body.length;
+        if (n - dist >= 1) {
+          const sq = body[n - dist], r = bd.yOf[sq], b = 1 << bd.xOf[sq];
+          if (myCount >= dist - 1) myLeft[r] |= b;
+          if (oppCount >= dist - 1) oppLeft[r] |= b;
+        }
       }
     }
     // Grow both areas by one step from everything reached so far, so a square that
@@ -219,6 +225,8 @@ function evaluate(me, opp, food, bd) {
     for (let r = 0; r < h; r++) {
       const mf = myFront[r], of = oppFront[r];
       if (mf | of) anyFront = true;
+      if (mf) myCount += popcount(mf);
+      if (of) oppCount += popcount(of);
       myLeft[r] ^= mf;
       mySeen[r] |= mf;
       oppLeft[r] ^= of;
@@ -231,11 +239,7 @@ function evaluate(me, opp, food, bd) {
 
   // Getting boxed into a space smaller than my body is close to death
   // (reachable space = the squares reached plus the head).
-  let myReach = 0, oppReach = 0;
-  for (let r = 0; r < h; r++) {
-    myReach += popcount(free[r] ^ myLeft[r]);
-    oppReach += popcount(free[r] ^ oppLeft[r]);
-  }
+  const myReach = myCount, oppReach = oppCount;
   if (myReach + 1 < myLen) score -= W.trapped_me;
   if (oppReach + 1 < oppLen) score += W.trapped_opp;
 

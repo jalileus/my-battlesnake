@@ -75,7 +75,7 @@ const INFO = {
   color: "#f13232",
   head: "evil",
   tail: "cosmic-horror",
-  version: "v10-js",
+  version: "v11-js",
 };
 
 function send(res, status, obj) {

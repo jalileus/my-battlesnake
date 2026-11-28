@@ -4,7 +4,7 @@
 "use strict";
 const readline = require("readline");
 const { performance } = require("perf_hooks");
-const brain = require("../brain");
+const brain = require(process.argv[2] || "../brain"); // optional: another brain file
 const rl = readline.createInterface({ input: process.stdin });
 rl.on("line", (line) => {
   const arrived = performance.now();

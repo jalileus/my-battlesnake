@@ -8,11 +8,13 @@ against one, on an 11x11 board. It decides each move with an **iterative-deepeni
 minimax search with alpha-beta pruning**, and it scores positions mainly by
 **Voronoi territory** (which squares each snake can reach first).
 
-The snake that plays is the **JavaScript version in `js/`** (Node.js). It is a
-move-for-move port of the Python version `brain.py`: at the same search depth both
-pick exactly the same moves, but the JavaScript one is about 6x faster, so it
-searches about 2 moves deeper in the same time. The Python version is kept as the
-reference and is used by the testing tools.
+The snake that plays is the **JavaScript version in `js/`** (Node.js). It started
+as a move-for-move port of the Python version `brain.py` (kept as `js/brain_v10.js`):
+at the same search depth both pick exactly the same moves, but the JavaScript one
+is about 6x faster, so it searches about 2 moves deeper in the same time. The live
+`js/brain.js` (v11) adds one fix so the snake no longer walks into pockets closed
+off by its own body. The Python version is kept as the reference and is used by
+the testing tools.
 
 It was written for a university course assignment.
 
@@ -33,7 +35,7 @@ The server starts on port 8000 (set the `PORT` environment variable to use anoth
 port). Open <http://localhost:8000> in a browser and you should see the snake's info:
 
 ```json
-{"apiversion": "1", "author": "jalileus", "color": "#f13232", "head": "Evil", "tail": "Bolt", "version": "v10-js"}
+{"apiversion": "1", "author": "jalileus", "color": "#f13232", "head": "evil", "tail": "cosmic-horror", "version": "v11-js"}
 ```
 
 Battlesnake sends the game to `/start`, `/move` and `/end`. There is also a debug
@@ -80,8 +82,9 @@ table: territory (squares the snake reaches before the opponent), being trapped 
 a space smaller than its body, food (only when hungry or shorter), length lead,
 health, and head-to-head danger or hunting. A win or a loss gets a huge score. The
 territory count is time-aware: each body square opens up on the turn the tail
-really leaves it, so bodies that pull back are not counted as walls. All the
-tunable numbers live in `WEIGHTS`, so they can be changed in one place.
+really leaves it, so bodies that pull back are not counted as walls. Because a
+snake must move every turn, such a square only counts if the snake has enough free
+squares to survive until it opens. All the tunable numbers live in `WEIGHTS`, so they can be changed in one place.
 
 **Speed.** Squares are numbers and the board is stored as bitmasks (in JavaScript
 one number per row, one bit per column), so the territory flood fill grows a whole
@@ -130,8 +133,8 @@ python replay.py lost_games_turns
 
 **JavaScript checks** (in `js/tools/`): `dump_expected.py` records the Python
 version's move and number of positions searched at a fixed depth on saved
-positions, and `verify.js` checks that the JavaScript version gives exactly the
-same. `speed.js` shows the average depth and speed at a time limit.
+positions, and `verify.js` checks that the JavaScript port (`js/brain_v10.js`)
+gives exactly the same. `speed.js` shows the average depth and speed at a time limit.
 
 ```sh
 python js/tools/dump_expected.py
@@ -157,7 +160,8 @@ Python version it was ported from. Each `old_python/brain_vN.py` is a frozen sna
 | `old_python/brain_v8.py` | Keeps the best move found by an unfinished deeper search, and always tries the next depth until the time runs out |
 | `old_python/brain_v9.py` | Time-aware territory: the flood fill opens each body square on the turn the tail really leaves it, so tails and bodies that pull back are not counted as walls |
 | `brain.py` | v9 with the `territory` weight lowered from 6 to 3 (better at the shallow depth reached on the server) |
-| `js/brain.js` (v10-js) | JavaScript port of `brain.py`: the same moves at a fixed depth (checked on 11,300 saved positions), about 6x faster, so about 2 moves deeper; searches run in worker threads |
+| `js/brain_v10.js` (v10-js) | JavaScript port of `brain.py`: the same moves at a fixed depth (checked on 11,300 saved positions), about 6x faster, so about 2 moves deeper; searches run in worker threads |
+| `js/brain.js` (v11-js) | Survivable-space fix: a snake cannot wait in place, so a body square that opens on turn d only counts as space if the snake has at least d - 1 free squares to live on until then. Pockets closed by its own body no longer look roomy |
 
 ## Live deployment
 

@@ -4,7 +4,7 @@
 const fs = require("fs");
 const path = require("path");
 const { performance } = require("perf_hooks");
-const brain = require("../brain");
+const brain = require(process.argv[3] || "../brain");
 const limit = Number(process.argv[2] || 130);
 const all = JSON.parse(fs.readFileSync(path.join(__dirname, "..", "..", "pypy_test", "data", "positions.json"), "utf8"));
 const states = all.filter((_, i) => i % 28 === 0).slice(0, 400);
