@@ -72,7 +72,7 @@ previous depth are tried first, which makes that pruning work better. If the boa
 does not have exactly two snakes, or anything goes wrong, it plays the free move
 with the most room behind it.
 
-**The time limit.** `TIME_LIMIT_MS` (now 220, or set the `TIME_LIMIT_MS`
+**The time limit.** `TIME_LIMIT_MS` (now 180, or set the `TIME_LIMIT_MS`
 environment variable) is the thinking budget per move. The search uses at most 85%
 of it, so a move is answered well under Battlesnake's 500 ms limit, also on one
 CPU core.
@@ -139,7 +139,7 @@ gives exactly the same. `speed.js` shows the average depth and speed at a time l
 ```sh
 python js/tools/dump_expected.py
 node js/tools/verify.js
-node js/tools/speed.js 220
+node js/tools/speed.js 180
 ```
 
 ## Version history
